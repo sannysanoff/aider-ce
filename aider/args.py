@@ -844,6 +844,7 @@ def get_parser(default_config_files, git_root):
     )
     group.add_argument(
         "--yes-always",
+        "--yes",
         action="store_true",
         help="Always say yes to every confirmation (not including cli commands)",
         default=None,
@@ -859,6 +860,12 @@ def get_parser(default_config_files, git_root):
         "--disable-playwright",
         action="store_true",
         help="Never prompt for or attempt to install Playwright for web scraping (default: False).",
+        default=False,
+    )
+    group.add_argument(
+        "--disable-scraping",
+        action="store_true",
+        help="Disable automatic url scraping entirely web scraping (default: False).",
         default=False,
     )
     group.add_argument(

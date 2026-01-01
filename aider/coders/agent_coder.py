@@ -34,43 +34,7 @@ from aider.mcp.server import LocalServer
 from aider.repo import ANY_GIT_ERROR
 
 # Import tool modules for registry
-# Import tool modules for registry
-from aider.tools import (
-    command,
-    command_interactive,
-    delete_block,
-    delete_line,
-    delete_lines,
-    extract_lines,
-    finished,
-    git_branch,
-    git_diff,
-    git_log,
-    git_remote,
-    git_show,
-    git_status,
-    grep,
-    indent_lines,
-    insert_block,
-    list_changes,
-    load_skill,
-    ls,
-    make_editable,
-    make_readonly,
-    remove,
-    remove_skill,
-    replace_all,
-    replace_line,
-    replace_lines,
-    replace_text,
-    show_numbered_context,
-    thinking,
-    undo_change,
-    update_todo_list,
-    view,
-    view_files_matching,
-    view_files_with_symbol,
-)
+from aider.tools import TOOL_MODULES
 
 from .base_coder import ChatChunks, Coder
 from .editblock_coder import do_replace, find_original_update_blocks, find_similar_lines
@@ -178,42 +142,7 @@ class AgentCoder(Coder):
         registry = {}
 
         # Add tools that have been imported
-        tool_modules = [
-            command,
-            command_interactive,
-            delete_block,
-            delete_line,
-            delete_lines,
-            extract_lines,
-            finished,
-            git_branch,
-            git_diff,
-            git_log,
-            git_remote,
-            git_show,
-            git_status,
-            grep,
-            indent_lines,
-            insert_block,
-            list_changes,
-            load_skill,
-            ls,
-            make_editable,
-            make_readonly,
-            remove,
-            remove_skill,
-            replace_all,
-            replace_line,
-            replace_lines,
-            replace_text,
-            show_numbered_context,
-            thinking,
-            undo_change,
-            update_todo_list,
-            view,
-            view_files_matching,
-            view_files_with_symbol,
-        ]
+        tool_modules = TOOL_MODULES
 
         # Process agent configuration if provided
         agent_config = self._get_agent_config()
@@ -229,7 +158,7 @@ class AgentCoder(Coder):
             tools_excludelist.append("removeskill")
 
         # Always include essential tools regardless of includelist/excludelist
-        essential_tools = {"makeeditable", "replacetext", "view", "finished"}
+        essential_tools = {"contextmanager", "replacetext", "finished"}
         for module in tool_modules:
             if hasattr(module, "Tool"):
                 tool_class = module.Tool
@@ -369,23 +298,26 @@ class AgentCoder(Coder):
     async def initialize_mcp_tools(self):
         await super().initialize_mcp_tools()
 
-        local_tools = self.get_local_tool_schemas()
-        if not local_tools:
-            return
+        server_name = "Local"
 
-        local_server_config = {"name": "Local"}
-        local_server = LocalServer(local_server_config)
+        if server_name not in [name for name, _ in self.mcp_tools]:
+            local_tools = self.get_local_tool_schemas()
+            if not local_tools:
+                return
 
-        if not self.mcp_servers:
-            self.mcp_servers = []
-        if not any(isinstance(s, LocalServer) for s in self.mcp_servers):
-            self.mcp_servers.append(local_server)
+            local_server_config = {"name": server_name}
+            local_server = LocalServer(local_server_config)
 
-        if not self.mcp_tools:
-            self.mcp_tools = []
+            if not self.mcp_servers:
+                self.mcp_servers = []
+            if not any(isinstance(s, LocalServer) for s in self.mcp_servers):
+                self.mcp_servers.append(local_server)
 
-        if "local_tools" not in [name for name, _ in self.mcp_tools]:
-            self.mcp_tools.append((local_server.name, local_tools))
+            if not self.mcp_tools:
+                self.mcp_tools = []
+
+            if server_name not in [name for name, _ in self.mcp_tools]:
+                self.mcp_tools.append((local_server.name, local_tools))
 
     async def _execute_local_tool_calls(self, tool_calls_list):
         tool_responses = []
@@ -1066,8 +998,8 @@ class AgentCoder(Coder):
                 percentage = (total_tokens / max_input_tokens) * 100
                 result += f" ({percentage:.1f}% of limit)"
                 if percentage > 80:
-                    result += "\n\n⚠️ **Context is getting full!** Remove non-essential files via:\n"
-                    result += '- `[tool_call(Remove, file_path="path/to/large_file.ext")]`\n'
+                    result += "\n\n⚠️ **Context is getting full!**\n"
+                    result += "- Remove non-essential files via the `ContextManager` tool.\n"
                     result += "- Keep only essential files in context for best performance"
             result += "\n</context>"
 
